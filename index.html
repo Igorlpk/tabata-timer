@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Табата">
+<title>Табата Таймер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #242424;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0f0f0;
+    --muted: #888;
+    --accent: #e8ff47;
+    --accent-dim: rgba(232, 255, 71, 0.12);
+    --rest: #47c8ff;
+    --rest-dim: rgba(71, 200, 255, 0.12);
+    --danger: #ff5c5c;
+    --danger-dim: rgba(255, 92, 92, 0.12);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+  }
+
+  .screen { display: none; flex-direction: column; flex: 1; }
+  .screen.active { display: flex; }
+
+  /* ===== SETUP SCREEN ===== */
+  .setup-header {
+    padding: 52px 24px 24px;
+    text-align: center;
+  }
+  .app-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .app-sub {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .setup-body {
+    flex: 1;
+    padding: 8px 20px 24px;
+    overflow-y: auto;
+  }
+
+  .section-label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 12px;
+    margin-top: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  .exercise-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    border: 0.5px solid var(--border);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    position: relative;
+  }
+
+  .exercise-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .exercise-name-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 15px;
+    font-family: 'Inter', sans-serif;
+    color: var(--text);
+    outline: none;
+    -webkit-appearance: none;
+  }
+  .exercise-name-input::placeholder { color: var(--muted); }
+  .exercise-name-input:focus { border-color: rgba(232,255,71,0.3); }
+
+  .del-btn {
+    width: 34px; height: 34px;
+    background: var(--danger-dim);
+    border: none;
+    border-radius: 8px;
+    color: var(--danger);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .sets-reps-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .num-control {
+    display: flex;
+    align-items: center;
+    background: var(--surface2);
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border);
+    overflow: hidden;
+  }
+  .num-control label {
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0 0 0 12px;
+    white-space: nowrap;
+  }
+  .num-btn {
+    width: 36px; height: 44px;
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 20px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .num-btn:active { background: var(--accent-dim); }
+  .num-value {
+    flex: 1;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .add-exercise-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent-dim);
+    border: 1px dashed rgba(232,255,71,0.3);
+    border-radius: var(--radius);
+    color: var(--accent);
+    font-size: 14px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .add-exercise-btn:active { background: rgba(232,255,71,0.2); }
+
+  .rest-row {
+    display: flex;
+    align-items: center;
+    gap: 0;
+  }
+  .rest-label { flex: 1; font-size: 15px; color: var(--text); }
+  .rest-unit { font-size: 13px; color: var(--muted); margin-right: 4px; }
+
+  .start-btn {
+    margin: 20px 20px 40px;
+    padding: 18px;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius);
+    color: #0f0f0f;
+    font-size: 17px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 1px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .start-btn:active { transform: scale(0.98); }
+
+  /* ===== TIMER SCREEN ===== */
+  .timer-header {
+    padding: 48px 24px 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .back-btn {
+    width: 38px; height: 38px;
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 20px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .timer-title-area { flex: 1; }
+  .timer-exercise-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .timer-exercise-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  .timer-progress-bar {
+    height: 3px;
+    background: var(--surface2);
+    margin: 0 24px;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .timer-progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.3s ease, background 0.3s;
+  }
+
+  .timer-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .phase-badge {
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    padding: 6px 16px;
+    border-radius: 20px;
+    margin-bottom: 28px;
+    font-weight: 500;
+    transition: background 0.3s, color 0.3s;
+  }
+  .phase-badge.work {
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+  .phase-badge.rest {
+    background: var(--rest-dim);
+    color: var(--rest);
+  }
+  .phase-badge.done {
+    background: rgba(255,255,255,0.08);
+    color: var(--muted);
+  }
+
+  .big-clock {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 120px;
+    line-height: 1;
+    letter-spacing: 4px;
+    color: var(--text);
+    transition: color 0.3s;
+  }
+  .big-clock.rest-color { color: var(--rest); }
+  .big-clock.danger-color { color: var(--danger); }
+
+  .sets-tracker {
+    display: flex;
+    gap: 8px;
+    margin-top: 28px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 300px;
+  }
+  .set-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .set-dot.done { background: var(--accent); border-color: var(--accent); }
+  .set-dot.current { background: transparent; border-color: var(--accent); }
+
+  .rep-hint {
+    margin-top: 20px;
+    font-size: 14px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .rep-hint span { color: var(--text); font-weight: 600; }
+
+  .action-btn {
+    margin: 0 24px 16px;
+    padding: 18px;
+    border-radius: var(--radius);
+    font-size: 16px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    letter-spacing: 0.5px;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.1s;
+  }
+  .action-btn:active { transform: scale(0.98); }
+
+  .btn-done {
+    background: var(--accent);
+    color: #0f0f0f;
+  }
+  .btn-skip {
+    background: var(--surface);
+    color: var(--muted);
+    border: 0.5px solid var(--border);
+  }
+  .btn-next {
+    background: var(--rest);
+    color: #0f0f0f;
+  }
+  .btn-finish {
+    background: var(--accent);
+    color: #0f0f0f;
+  }
+
+  /* ===== DONE SCREEN ===== */
+  .done-screen {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    text-align: center;
+  }
+  .done-emoji {
+    font-size: 64px;
+    margin-bottom: 20px;
+  }
+  .done-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    letter-spacing: 3px;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .done-sub {
+    font-size: 15px;
+    color: var(--muted);
+    margin-bottom: 40px;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    max-width: 320px;
+    margin-bottom: 40px;
+  }
+  .stat-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px;
+    border: 0.5px solid var(--border);
+  }
+  .stat-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 36px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .stat-lbl {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .restart-btn {
+    padding: 16px 40px;
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius);
+    color: #0f0f0f;
+    font-size: 16px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div class="screen active" id="screen-setup">
+  <div class="setup-header">
+    <div class="app-title">TABATA</div>
+    <div class="app-sub">Таймер перерывов</div>
+  </div>
+
+  <div class="setup-body">
+    <div class="section-label">Упражнения</div>
+    <div id="exercises-list"></div>
+    <button class="add-exercise-btn" onclick="addExercise()">+ Добавить упражнение</button>
+
+    <div class="section-label">Время отдыха</div>
+    <div class="card">
+      <div class="rest-row">
+        <span class="rest-label">Длительность паузы</span>
+        <span class="rest-unit">сек</span>
+        <div class="num-control" style="width:130px">
+          <button class="num-btn" ontouchstart="" onclick="changeRest(-5)">−</button>
+          <div class="num-value" id="rest-display">60</div>
+          <button class="num-btn" ontouchstart="" onclick="changeRest(5)">+</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <button class="start-btn" onclick="startWorkout()">НАЧАТЬ ТРЕНИРОВКУ</button>
+</div>
+
+<!-- TIMER SCREEN -->
+<div class="screen" id="screen-timer">
+  <div class="timer-header">
+    <button class="back-btn" onclick="goSetup()">←</button>
+    <div class="timer-title-area">
+      <div class="timer-exercise-name" id="t-exercise-name">—</div>
+      <div class="timer-exercise-sub" id="t-exercise-sub">—</div>
+    </div>
+  </div>
+
+  <div class="timer-progress-bar">
+    <div class="timer-progress-fill" id="t-progress" style="width:0%"></div>
+  </div>
+
+  <div class="timer-body">
+    <div class="phase-badge work" id="t-phase-badge">Упражнение</div>
+    <div class="big-clock" id="t-clock">—</div>
+    <div class="sets-tracker" id="t-sets-tracker"></div>
+    <div class="rep-hint" id="t-rep-hint"></div>
+  </div>
+
+  <button class="action-btn btn-done" id="btn-done" onclick="handleDone()">✓ Подход выполнен</button>
+  <button class="action-btn btn-skip" id="btn-skip" onclick="skipRest()" style="display:none">Пропустить отдых →</button>
+</div>
+
+<!-- DONE SCREEN -->
+<div class="screen" id="screen-done">
+  <div class="done-screen">
+    <div class="done-emoji">🏆</div>
+    <div class="done-title">ГОТОВО!</div>
+    <div class="done-sub">Тренировка завершена</div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-val" id="done-exercises">0</div>
+        <div class="stat-lbl">Упражнений</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="done-sets">0</div>
+        <div class="stat-lbl">Подходов</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="done-reps">0</div>
+        <div class="stat-lbl">Повторений</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-val" id="done-time">0</div>
+        <div class="stat-lbl">Минут</div>
+      </div>
+    </div>
+    <button class="restart-btn" onclick="goSetup()">Ещё раз</button>
+  </div>
+</div>
+
+<script>
+// ===== STATE =====
+let exercises = [];
+let restSecs = 60;
+let exIdx = 0, setIdx = 0;
+let phase = 'work'; // 'work' | 'rest'
+let timer = null;
+let remaining = 0;
+let totalRestSecs = 0;
+let startTime = null;
+let totalCompletedSets = 0;
+let totalCompletedReps = 0;
+
+// ===== AUDIO =====
+let audioCtx = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function beep(freq, dur, vol) {
+  try {
+    if (!audioCtx || audioCtx.state === 'suspended') return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.frequency.value = freq;
+    osc.type = 'sine';
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.start(audioCtx.currentTime);
+    osc.stop(audioCtx.currentTime + dur);
+  } catch(e) {}
+}
+
+function playEndSignal() {
+  beep(880, 0.25, 0.5);
+  setTimeout(() => beep(880, 0.25, 0.5), 350);
+  setTimeout(() => beep(880, 1.0, 0.5), 700);
+}
+
+function playTickBeep() {
+  beep(660, 0.1, 0.3);
+}
+
+// ===== SETUP =====
+function addExercise() {
+  exercises.push({ name: '', sets: 3, reps: 10 });
+  renderExercises();
+}
+
+function removeExercise(i) {
+  exercises.splice(i, 1);
+  renderExercises();
+}
+
+function changeNum(i, field, delta) {
+  exercises[i][field] = Math.max(1, exercises[i][field] + delta);
+  renderExercises();
+}
+
+function changeRest(delta) {
+  restSecs = Math.max(5, Math.min(300, restSecs + delta));
+  document.getElementById('rest-display').textContent = restSecs;
+}
+
+function renderExercises() {
+  const el = document.getElementById('exercises-list');
+  el.innerHTML = exercises.map((ex, i) => `
+    <div class="exercise-card">
+      <div class="exercise-row">
+        <input class="exercise-name-input" placeholder="Название упражнения"
+          value="${ex.name}" oninput="exercises[${i}].name=this.value" />
+        ${exercises.length > 1 ? `<button class="del-btn" ontouchstart="" onclick="removeExercise(${i})">×</button>` : ''}
+      </div>
+      <div class="sets-reps-row">
+        <div class="num-control">
+          <label>Подходы</label>
+          <button class="num-btn" ontouchstart="" onclick="changeNum(${i},'sets',-1)">−</button>
+          <div class="num-value">${ex.sets}</div>
+          <button class="num-btn" ontouchstart="" onclick="changeNum(${i},'sets',1)">+</button>
+        </div>
+        <div class="num-control">
+          <label>Повт.</label>
+          <button class="num-btn" ontouchstart="" onclick="changeNum(${i},'reps',-1)">−</button>
+          <div class="num-value">${ex.reps}</div>
+          <button class="num-btn" ontouchstart="" onclick="changeNum(${i},'reps',1)">+</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Init with 1 exercise
+addExercise();
+exercises[0].name = 'Отжимания';
+
+// ===== WORKOUT =====
+function startWorkout() {
+  if (exercises.length === 0) return;
+  initAudio();
+  exIdx = 0; setIdx = 0; phase = 'work';
+  totalRestSecs = 0; startTime = Date.now();
+  totalCompletedSets = 0; totalCompletedReps = 0;
+  showScreen('screen-timer');
+  renderTimerWork();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function renderTimerWork() {
+  const ex = exercises[exIdx];
+  phase = 'work';
+  clearTimer();
+
+  document.getElementById('t-exercise-name').textContent = ex.name || `Упражнение ${exIdx+1}`;
+  document.getElementById('t-exercise-sub').textContent =
+    `Упражнение ${exIdx+1} из ${exercises.length}`;
+
+  const badge = document.getElementById('t-phase-badge');
+  badge.textContent = 'Упражнение';
+  badge.className = 'phase-badge work';
+
+  document.getElementById('t-clock').textContent = '—';
+  document.getElementById('t-clock').className = 'big-clock';
+
+  document.getElementById('t-progress').style.background = 'var(--accent)';
+  document.getElementById('t-progress').style.width = '0%';
+
+  document.getElementById('t-rep-hint').innerHTML =
+    `Выполните <span>${ex.reps}</span> повторений`;
+
+  renderSetsDots(ex.sets, setIdx);
+
+  document.getElementById('btn-done').style.display = 'block';
+  document.getElementById('btn-done').textContent = `✓ Подход ${setIdx+1} выполнен`;
+  document.getElementById('btn-skip').style.display = 'none';
+}
+
+function renderTimerRest() {
+  const ex = exercises[exIdx];
+  phase = 'rest';
+  remaining = restSecs;
+  totalRestSecs += restSecs;
+
+  document.getElementById('t-exercise-name').textContent = ex.name || `Упражнение ${exIdx+1}`;
+  document.getElementById('t-exercise-sub').textContent = 'Отдых';
+
+  const badge = document.getElementById('t-phase-badge');
+  badge.textContent = 'Отдых';
+  badge.className = 'phase-badge rest';
+
+  document.getElementById('t-progress').style.background = 'var(--rest)';
+  document.getElementById('t-rep-hint').innerHTML =
+    `Следующий подход: <span>${ex.reps}</span> повт.`;
+
+  document.getElementById('btn-done').style.display = 'none';
+  document.getElementById('btn-skip').style.display = 'block';
+
+  updateClock();
+  renderSetsDots(ex.sets, setIdx);
+
+  timer = setInterval(() => {
+    remaining--;
+    if (remaining <= 3 && remaining > 0) playTickBeep();
+    if (remaining <= 0) {
+      clearInterval(timer);
+      playEndSignal();
+      setTimeout(() => renderTimerWork(), 500);
+      return;
+    }
+    updateClock();
+  }, 1000);
+}
+
+function updateClock() {
+  const m = Math.floor(remaining / 60);
+  const s = remaining % 60;
+  const txt = m > 0 ? `${m}:${s.toString().padStart(2,'0')}` : `${remaining}`;
+  document.getElementById('t-clock').textContent = txt;
+
+  const pct = Math.round(((restSecs - remaining) / restSecs) * 100);
+  document.getElementById('t-progress').style.width = pct + '%';
+
+  const clock = document.getElementById('t-clock');
+  if (remaining <= 3) clock.className = 'big-clock danger-color';
+  else clock.className = 'big-clock rest-color';
+}
+
+function renderSetsDots(total, doneCount) {
+  const el = document.getElementById('t-sets-tracker');
+  el.innerHTML = Array.from({length: total}, (_, i) => {
+    let cls = 'set-dot';
+    if (i < doneCount) cls += ' done';
+    else if (i === doneCount) cls += ' current';
+    return `<div class="${cls}"></div>`;
+  }).join('');
+}
+
+function handleDone() {
+  initAudio();
+  const ex = exercises[exIdx];
+  totalCompletedSets++;
+  totalCompletedReps += ex.reps;
+
+  const completedSet = setIdx + 1;
+  setIdx++;
+
+  if (setIdx >= ex.sets) {
+    // All sets done for this exercise
+    if (exIdx + 1 >= exercises.length) {
+      // All exercises done
+      clearTimer();
+      showDone();
+    } else {
+      // Move to next exercise
+      exIdx++;
+      setIdx = 0;
+      renderTimerWork();
+    }
+  } else {
+    // Rest between sets
+    renderTimerRest();
+  }
+}
+
+function skipRest() {
+  clearTimer();
+  renderTimerWork();
+}
+
+function clearTimer() {
+  if (timer) { clearInterval(timer); timer = null; }
+}
+
+function goSetup() {
+  clearTimer();
+  showScreen('screen-setup');
+}
+
+function showDone() {
+  const elapsed = Math.round((Date.now() - startTime) / 60000);
+  document.getElementById('done-exercises').textContent = exercises.length;
+  document.getElementById('done-sets').textContent = totalCompletedSets;
+  document.getElementById('done-reps').textContent = totalCompletedReps;
+  document.getElementById('done-time').textContent = Math.max(1, elapsed);
+  showScreen('screen-done');
+}
+
+
+</script>
+</body>
+</html>
